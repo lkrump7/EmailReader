@@ -1,0 +1,35 @@
+<header class="article-header">
+  <div>
+    <p class="kicker">{{ item.sender }}</p>
+    <h1>{{ item.title }}</h1>
+    {% if item.sent_at.is_some() %}<p class="muted">{{ item.sent_at.as_ref().unwrap() }}</p>{% endif %}
+  </div>
+  <div class="article-actions">
+    <form hx-post="/items/{{ item.id }}/read" hx-target="#reading-pane" hx-swap="innerHTML">
+      <button type="submit">{% if item.read == 0 %}Mark read{% else %}Mark unread{% endif %}</button>
+    </form>
+    {% if links.len() > 0 %}
+      <form hx-post="/items/{{ item.id }}/extract" hx-target="#reading-pane" hx-swap="innerHTML">
+        <button type="submit">Extract article</button>
+      </form>
+    {% endif %}
+  </div>
+</header>
+
+{% if item.extracted_html.is_some() %}
+  <section class="extracted-banner">
+    <strong>{{ item.extracted_title.as_ref().unwrap() }}</strong>
+    <a href="{{ item.extracted_url.as_ref().unwrap() }}" target="_blank" rel="noreferrer">Open original</a>
+  </section>
+  <div class="article-body">{{ item.extracted_html.as_ref().unwrap()|safe }}</div>
+{% else %}
+  <div class="article-body">{{ item.content_html|safe }}</div>
+{% endif %}
+
+{% if links.len() > 0 %}
+  <footer class="link-strip">
+    {% for link in links %}
+      <a href="{{ link.url }}" target="_blank" rel="noreferrer">{{ link.title }}</a>
+    {% endfor %}
+  </footer>
+{% endif %}

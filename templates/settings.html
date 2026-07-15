@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block body %}
+<main class="settings-shell">
+  <header class="settings-header">
+    <div>
+      <h1>Settings</h1>
+      <p>Connect Gmail, choose labels, and tune how sources sync.</p>
+    </div>
+    <a class="ghost" href="/">Back to reader</a>
+  </header>
+
+  {% if error.is_some() %}
+    <div class="notice error">{{ error.as_ref().unwrap() }}</div>
+  {% endif %}
+
+  <section class="settings-section">
+    <h2>Gmail</h2>
+    <form method="post" action="/auth/credentials" class="credential-form">
+      <label>
+        <span>Google client ID</span>
+        <input name="client_id" value="{% if client_id_hint.is_some() %}{{ client_id_hint.as_ref().unwrap() }}{% endif %}" placeholder="your-client-id.apps.googleusercontent.com" autocomplete="off">
+      </label>
+      <label>
+        <span>Google client secret</span>
+        <input name="client_secret" type="password" placeholder="{% if credentials_configured %}Saved; enter a new value to replace{% else %}Paste client secret{% endif %}" autocomplete="off">
+      </label>
+      <button type="submit">Save Google credentials</button>
+    </form>
+    {% if connected %}
+      <div class="notice success">Connected with Gmail read-only access.</div>
+      <form method="post" action="/auth/disconnect" class="inline-form">
+        <button type="submit">Disconnect Gmail</button>
+      </form>
+    {% else %}
+      {% if credentials_configured %}
+        <div class="notice success">Google credentials saved locally.</div>
+        <a class="button" href="/auth/google">Connect Gmail</a>
+      {% else %}
+        <p class="muted">Save Google OAuth credentials here, then connect your account.</p>
+      {% endif %}
+    {% endif %}
+  </section>
+
+  {% if connected %}
+    <section class="settings-section">
+      <h2>Labels to collect</h2>
+      <form method="post" action="/settings" class="label-grid">
+        {% for label in labels %}
+          <label class="check-row">
+            <input type="checkbox" name="labels" value="{{ label.id }}" {% if label.enabled %}checked{% endif %}>
+            <span>{{ label.name }}</span>
+          </label>
+        {% endfor %}
+        <button type="submit">Save labels</button>
+      </form>
+    </section>
+
+    <section class="settings-section">
+      <h2>Source options</h2>
+      <div class="source-settings">
+        {% for source in sources %}
+          {% if source.enabled %}
+            <form method="post" action="/settings/source/{{ source.id }}" class="source-options">
+              <div>
+                <strong>{{ source.label_name }}</strong>
+                {% if source.last_synced_at.is_some() %}
+                  <small>Last synced {{ source.last_synced_at.as_ref().unwrap() }}</small>
+                {% endif %}
+              </div>
+              <input name="query" value="{{ source.query }}" placeholder="Optional Gmail search query">
+              <label class="toggle">
+                <input type="checkbox" name="extract_links" value="1" {% if source.extract_links %}checked{% endif %}>
+                <span>Auto-extract linked articles after sync</span>
+              </label>
+              <button type="submit">Save source</button>
+            </form>
+          {% endif %}
+        {% else %}
+          <p class="muted">No sources selected yet.</p>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+</main>
+{% endblock %}

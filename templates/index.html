@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block body %}
+<main class="reader-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">ER</div>
+      <div>
+        <h1>Email Reader</h1>
+        <p>Gmail news, cleaned up.</p>
+      </div>
+    </div>
+    <nav class="source-nav">
+      <a class="source {% if selected_source.is_none() %}active{% endif %}" href="/">All inboxed stories</a>
+      {% for source in sources %}
+        {% if source.enabled %}
+          <a class="source {% if source.selected %}active{% endif %}" href="/?source={{ source.id }}">
+            <span>{{ source.label_name }}</span>
+            {% if source.extract_links %}<small>extract</small>{% endif %}
+          </a>
+        {% endif %}
+      {% endfor %}
+    </nav>
+    <div class="sidebar-actions">
+      {% if connected %}
+        <form method="post" action="/sync/run"><button type="submit">Sync now</button></form>
+      {% else %}
+        <a class="button" href="/settings">Connect Gmail</a>
+      {% endif %}
+      <a class="ghost" href="/settings">Settings</a>
+    </div>
+  </aside>
+
+  <section class="list-pane">
+    <form class="search" method="get" action="/">
+      {% if selected_source.is_some() %}<input type="hidden" name="source" value="{{ selected_source.unwrap() }}">{% endif %}
+      <input name="q" value="{{ query }}" placeholder="Search stories, senders, text">
+    </form>
+    <div class="item-list">
+      {% for item in items %}
+        <button class="item-card {% if item.read == 0 %}unread{% endif %}"
+                hx-get="/items/{{ item.id }}"
+                hx-target="#reading-pane"
+                hx-swap="innerHTML">
+          <span class="item-title">{{ item.title }}</span>
+          <span class="item-meta">{{ item.sender }}</span>
+          <span class="item-snippet">{{ item.snippet }}</span>
+        </button>
+      {% else %}
+        <div class="empty-list">
+          <h2>No stories yet</h2>
+          <p>Choose labels in Settings, then run a sync.</p>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <article id="reading-pane" class="reading-pane">
+    <div class="reader-empty">
+      <h2>Select a story</h2>
+      <p>Your newsletter becomes a calm reading view here.</p>
+    </div>
+  </article>
+</main>
+{% endblock %}
